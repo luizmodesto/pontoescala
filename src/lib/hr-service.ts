@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
+import { and, asc, desc, eq, gte, lte, ne, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   auditLogs,
@@ -72,6 +72,7 @@ export async function createOrUpdateEmployeeProfileByHr(
   input: {
     id?: string;
     name: string;
+    email?: string | null;
     username?: string | null;
     sheetAliases?: string[];
     jobTitle?: string | null;
@@ -82,6 +83,12 @@ export async function createOrUpdateEmployeeProfileByHr(
   const db = await getDb();
   const cleanCode = input.employeeCode?.trim() || null;
   const cleanUsername = input.username?.trim().toLowerCase() || null;
+  const cleanEmail =
+    input.email === undefined ? undefined : input.email?.trim().toLowerCase() || null;
+
+  if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw new Error("Endereço de e-mail inválido.");
+  }
 
   if (input.id) {
     const [updated] = await db
@@ -100,10 +107,26 @@ export async function createOrUpdateEmployeeProfileByHr(
       .returning();
 
     if (updated?.userId) {
+      if (cleanEmail) {
+        const dup = await db
+          .select({ id: users.id })
+          .from(users)
+          .where(
+            and(
+              sql`LOWER(${users.email}) = LOWER(${cleanEmail})`,
+              ne(users.id, updated.userId)
+            )
+          )
+          .limit(1);
+        if (dup.length > 0) {
+          throw new Error("Este e-mail já está associado a outra conta.");
+        }
+      }
       await db
         .update(users)
         .set({
           name: updated.name,
+          email: cleanEmail !== undefined ? cleanEmail : undefined,
           username: updated.username ?? undefined,
           jobTitle: updated.jobTitle,
           employeeCode: updated.employeeCode,

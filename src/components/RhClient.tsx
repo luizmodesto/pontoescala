@@ -233,6 +233,7 @@ export function RhClient() {
       body: JSON.stringify({
         id: editingProfile.id,
         name: editingProfile.name,
+        email: editingProfile.linkedUser?.email ?? undefined,
         username: editingProfile.username,
         jobTitle: editingProfile.jobTitle,
         employeeCode: editingProfile.employeeCode,
@@ -416,32 +417,64 @@ export function RhClient() {
         <Alert variant={msg.type === "ok" ? "success" : "error"}>{msg.text}</Alert>
       )}
 
-      {/* One-time temporary credential modal/banner */}
+      {/* One-time temporary credential pop-up modal */}
       {issuedCred && (
-        <Alert variant="warning">
-          <div className="space-y-1.5">
-            <p className="font-bold">
-              Credencial temporária emitida para {issuedCred.profileName} (mostrada apenas uma vez):
-            </p>
-            <p className="tabular-nums">
-              <strong>Utilizador:</strong> <code>{issuedCred.username}</code> ·{" "}
-              <strong>Palavra-passe temporária:</strong>{" "}
-              <code className="px-1.5 py-0.5 rounded bg-white border border-[#E5C66B] font-bold">
-                {issuedCred.temporaryPassword}
-              </code>
-            </p>
-            <p className="text-xs">
-              A colaboradora terá de definir uma nova palavra-passe pessoal no primeiro início de sessão.
-            </p>
-            <button
-              type="button"
-              onClick={() => setIssuedCred(null)}
-              className="text-xs font-bold underline"
-            >
-              Fechar aviso
-            </button>
+        <Modal
+          title={`Credencial temporária — ${issuedCred.profileName}`}
+          onClose={() => setIssuedCred(null)}
+        >
+          <div className="space-y-4 text-sm">
+            <Alert variant="warning">
+              Mostrada apenas uma vez. Envie estas credenciais à colaboradora — no primeiro
+              início de sessão ela terá de escolher a sua própria palavra-passe.
+            </Alert>
+            <div className="rounded-[12px] border border-[#D8E2E8] bg-[#F4F7F8] p-4 space-y-2 tabular-nums">
+              <p>
+                <span className="text-xs font-semibold text-[#4D6371] block">
+                  Utilizador
+                </span>
+                <code className="text-base font-bold text-[#15354A]">
+                  {issuedCred.username}
+                </code>
+              </p>
+              <p>
+                <span className="text-xs font-semibold text-[#4D6371] block">
+                  Palavra-passe temporária
+                </span>
+                <code className="inline-block mt-0.5 px-2.5 py-1 rounded-lg bg-white border border-[#08736B] text-base font-bold text-[#08736B] select-all">
+                  {issuedCred.temporaryPassword}
+                </code>
+              </p>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                variant="secondary"
+                type="button"
+                onClick={async () => {
+                  const text = `Ponto Escala\nUtilizador: ${issuedCred.username}\nPalavra-passe temporária: ${issuedCred.temporaryPassword}`;
+                  try {
+                    await navigator.clipboard.writeText(text);
+                    setMsg({
+                      type: "ok",
+                      text: `Credenciais de ${issuedCred.profileName} copiadas para a área de transferência.`,
+                    });
+                  } catch {
+                    // ignore clipboard fallback
+                  }
+                }}
+              >
+                Copiar utilizador e senha
+              </Button>
+              <Button
+                variant="primary"
+                type="button"
+                onClick={() => setIssuedCred(null)}
+              >
+                Concluir
+              </Button>
+            </div>
           </div>
-        </Alert>
+        </Modal>
       )}
 
       {/* TAB 1: Colaboradores */}
@@ -962,6 +995,28 @@ export function RhClient() {
                 className="ds-input"
               />
             </div>
+            {editingProfile.linkedUser && (
+              <div>
+                <label className="block text-xs font-semibold text-[#4D6371] mb-1">
+                  E-mail (opcional)
+                </label>
+                <input
+                  type="email"
+                  value={editingProfile.linkedUser.email ?? ""}
+                  onChange={(e) =>
+                    setEditingProfile({
+                      ...editingProfile,
+                      linkedUser: {
+                        ...editingProfile.linkedUser!,
+                        email: e.target.value,
+                      },
+                    })
+                  }
+                  placeholder="nome@exemplo.pt (opcional)"
+                  className="ds-input"
+                />
+              </div>
+            )}
             <div>
               <label className="block text-xs font-semibold text-[#4D6371] mb-1">
                 Função

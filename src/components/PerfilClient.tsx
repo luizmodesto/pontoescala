@@ -20,6 +20,7 @@ export function PerfilClient() {
   const router = useRouter();
   const [user, setUser] = useState<ProfileUser | null>(null);
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [pin, setPin] = useState("");
@@ -32,6 +33,7 @@ export function PerfilClient() {
       const data = await res.json();
       setUser(data.user);
       setName(data.user.name ?? "");
+      setEmail(data.user.email ?? "");
       setUsername(data.user.username ?? "");
     }
   }
@@ -48,11 +50,16 @@ export function PerfilClient() {
       const res = await fetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, username: username.trim() || null }),
+        body: JSON.stringify({
+          name,
+          email: email.trim() || null,
+          username: username.trim() || null,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Erro ao guardar perfil.");
       setUser(data.user);
+      setEmail(data.user.email ?? "");
       setMsg({ type: "ok", text: "Perfil atualizado com sucesso." });
       router.refresh();
     } catch (err) {
@@ -187,12 +194,15 @@ export function PerfilClient() {
       >
         <h2 className="text-sm font-bold text-slate-900">Dados de acesso</h2>
         <div>
-          <label className="block text-xs font-medium text-slate-600 mb-1">E-mail</label>
+          <label className="block text-xs font-medium text-slate-600 mb-1">
+            E-mail (opcional — pode adicionar ou alterar a qualquer momento)
+          </label>
           <input
             type="email"
-            disabled
-            value={user.email ?? "Sem e-mail (acesso por nome de utilizador)"}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="nome@exemplo.pt (opcional)"
+            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
           />
         </div>
         <div>

@@ -10,6 +10,7 @@ import {
 const upsertProfileSchema = z.object({
   id: z.string().uuid().optional(),
   name: z.string().min(2).max(120),
+  email: z.string().max(180).nullable().optional(),
   username: z.string().max(64).nullable().optional(),
   sheetAliases: z.array(z.string()).optional(),
   jobTitle: z.string().max(120).nullable().optional(),

@@ -363,3 +363,28 @@ export const reminderDeliveries = pgTable(
     ),
   ]
 );
+
+export const directMessages = pgTable(
+  "direct_messages",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    senderUserId: uuid("sender_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    recipientUserId: uuid("recipient_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    isHrAnnouncement: boolean("is_hr_announcement").notNull().default(false),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("direct_messages_recipient_read_idx").on(table.recipientUserId, table.readAt),
+    index("direct_messages_thread_idx").on(
+      table.senderUserId,
+      table.recipientUserId,
+      table.createdAt
+    ),
+  ]
+);

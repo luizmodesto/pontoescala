@@ -10,6 +10,7 @@ import {
   FileBarChart2,
   Bell,
   Inbox,
+  MessageSquare,
   LogOut,
   Shield,
   User,
@@ -40,6 +41,7 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadMessages, setUnreadMessages] = useState(0);
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
@@ -52,6 +54,13 @@ export function AppShell({
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (typeof d?.unreadCount === "number") setUnreadCount(d.unreadCount);
+      })
+      .catch(() => {});
+
+    fetch("/api/messages?summary=1", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (typeof d?.totalUnread === "number") setUnreadMessages(d.totalUnread);
       })
       .catch(() => {});
   }, [pathname]);
@@ -76,8 +85,15 @@ export function AppShell({
 
   const desktopNav =
     userRole === "rh"
-      ? [...BASE_NAV_ITEMS, { href: "/rh", label: "Área de RH", icon: Shield }]
-      : BASE_NAV_ITEMS;
+      ? [
+          ...BASE_NAV_ITEMS,
+          { href: "/mensagens", label: "Mensagens", icon: MessageSquare },
+          { href: "/rh", label: "Área de RH", icon: Shield },
+        ]
+      : [
+          ...BASE_NAV_ITEMS,
+          { href: "/mensagens", label: "Mensagens", icon: MessageSquare },
+        ];
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F4F7F8] pb-24 md:pb-10">
@@ -110,6 +126,20 @@ export function AppShell({
                 <span>Área de RH</span>
               </Link>
             )}
+
+            <Link
+              href="/mensagens"
+              className="relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-[12px] bg-white/10 hover:bg-white/20 transition"
+              title="Central de Mensagens"
+              aria-label={`Mensagens (${unreadMessages} por ler)`}
+            >
+              <MessageSquare className="h-5 w-5" />
+              {unreadMessages > 0 && (
+                <span className="absolute top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#08736B] text-white text-[11px] font-bold tabular-nums flex items-center justify-center">
+                  {unreadMessages > 99 ? "99+" : unreadMessages}
+                </span>
+              )}
+            </Link>
 
             <Link
               href="/notificacoes"
